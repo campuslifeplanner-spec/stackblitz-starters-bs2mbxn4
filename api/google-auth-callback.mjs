@@ -12,18 +12,13 @@ import {
   redirect,
 } from '../lib/google-auth.mjs';
 
-const PREVIEW_ORIGIN = 'https://campus-life-planner-htdbxmirm-campus-life-planner.vercel.app';
-
 export async function GET(request) {
   try {
     const url = new URL(request.url);
-    if (url.origin !== PREVIEW_ORIGIN) {
-      return redirect(`${PREVIEW_ORIGIN}${url.pathname}${url.search}`);
-    }
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
     const error = url.searchParams.get('error');
-    const redirectUri = `${PREVIEW_ORIGIN}/api/google-auth-callback`;
+    const redirectUri = new URL('/api/google-auth-callback', request.url).toString();
 
     if (error) {
       return redirect('/?google_drive=error');
