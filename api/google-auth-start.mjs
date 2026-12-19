@@ -6,17 +6,10 @@ import {
   stateValue,
 } from '../lib/google-auth.mjs';
 
-const PREVIEW_ORIGIN = 'https://campus-life-planner-htdbxmirm-campus-life-planner.vercel.app';
-
 export async function GET(request) {
   try {
-    const requestUrl = new URL(request.url);
-    if (requestUrl.origin !== PREVIEW_ORIGIN) {
-      return redirect(`${PREVIEW_ORIGIN}/api/google-auth-start`);
-    }
-
     const state = stateValue();
-    const redirectUri = `${PREVIEW_ORIGIN}/api/google-auth-callback`;
+    const redirectUri = new URL('/api/google-auth-callback', request.url).toString();
 
     const params = new URLSearchParams({
       client_id: env('GOOGLE_CLIENT_ID'),
