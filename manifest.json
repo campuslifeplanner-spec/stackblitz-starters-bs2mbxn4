@@ -1,1 +1,13 @@
-{"name":"Campus Life Planner","short_name":"Campus Planner","start_url":"./","display":"standalone","background_color":"#faf9fc","theme_color":"#7656ad","description":"A colorful university and campus life planner."}
+{
+  "name": "Campus Life Planner",
+  "short_name": "Campus Planner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7656ad",
+  "theme_color": "#7656ad",
+  "icons": [
+    {"src": "campus-life-planner-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "campus-life-planner-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
