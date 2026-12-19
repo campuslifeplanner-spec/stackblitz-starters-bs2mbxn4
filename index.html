@@ -396,14 +396,8 @@ merged[key]=[...new Set([...(Array.isArray(cloud?.[key])?cloud[key]:[]),...(Arra
 return merged;
 }
 async function driveTrashDeletedMedia(){
-for(const entry of (data.deletedMediaFiles||[])){
-if(!entry?.driveFileId||entry.trashed)continue;
-try{
-await driveApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(entry.driveFileId)+'?fields=id,trashed',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
-entry.trashed=true;
-}catch(error){if(String(error.message||error).includes('Google Drive error 404'))entry.trashed=true;else throw error;}
-}
-localStorage.setItem(KEY,JSON.stringify(data));
+  // Keep original files in Google Drive.
+  // Deleted media stays hidden from the planner.
 }
 async function driveBackupRemoteFile(fileId){const response=await driveApi('https://www.googleapis.com/drive/v3/files/'+fileId+'/copy?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'campus-life-planner-data-backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',parents:[driveFolderId]})});return response.json()}
 function driveSaveLocalSnapshot(){const key=KEY+'_before_drive_sync_'+Date.now();localStorage.setItem(key,JSON.stringify(data));const keys=Object.keys(localStorage).filter(k=>k.startsWith(KEY+'_before_drive_sync_')).sort();while(keys.length>3)localStorage.removeItem(keys.shift())}
