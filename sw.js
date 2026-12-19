@@ -2,7 +2,6 @@ const CACHE = 'campus-life-planner-v14-login-safe';
 
 const ASSETS = [
   './manifest.json',
-  './kappa-alpha-alpha-theta-logo-transparent.png',
   './campus-life-planner-icon-192.png',
   './campus-life-planner-icon-512.png'
 ];
