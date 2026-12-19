@@ -12,7 +12,7 @@ export async function GET(request) {
 
     const params = new URLSearchParams({
       client_id: env('GOOGLE_CLIENT_ID'),
-      redirect_uri: env('GOOGLE_REDIRECT_URI'),
+      redirect_uri: redirectUri,
       response_type: 'code',
       scope: 'openid email https://www.googleapis.com/auth/drive.file',
       access_type: 'offline',
