@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "servor --reload",
-    "build": "node --check lib/google-auth.mjs && node --check api/google-auth-start.mjs && node --check api/google-auth-callback.mjs && node --check api/google-drive-token.mjs && node --check api/google-auth-logout.mjs"
+    "build": "node --check middleware.js && node --check sw.js && node --check lib/google-auth.mjs && node --check api/google-auth-start.mjs && node --check api/google-auth-callback.mjs && node --check api/google-drive-token.mjs && node --check api/google-auth-logout.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.3.0",
