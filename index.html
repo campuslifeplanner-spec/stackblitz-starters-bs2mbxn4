@@ -124,7 +124,90 @@ let driveAccessToken=null,driveAccessTokenExpiresAt=0,driveFolderId=localStorage
 const KEY='campusLifePlanner_v1';const fresh={classes:[],items:[],theta:[],ideas:[],notes:[],media:[],deletedItemIds:[],customUniversitySections:[],customThetaSections:[],hiddenUniversitySections:[],hiddenThetaSections:[],hiddenAlbums:[],albums:['Photo Gallery','Promotional Materials','Videos','Resources','Fall 2026 Events','Recruitment','Sisterhood Activities','Marketing Campaigns','Social Media Content']};let data;try{data={...fresh,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){data={...fresh}}let page='dashboard',sub='classes',activeClass=null,month=new Date().getMonth(),year=new Date().getFullYear();const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(driveAccessToken&&!driveApplying)scheduleDriveSync()};const todayISO=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const fmt=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'No date';const cls=id=>data.classes.find(c=>c.id===id);function go(p){page=p;activeClass=null;if(p==='theta')sub='Events';if(p==='university')sub='classes';render()}document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.page));$('#todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('#quickAdd').onclick=()=>openItemModal();function setNav(){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===page))}function addBtn(label,fn,extra=''){return `<button class="btn primary ${extra}" onclick="${fn}">${label}</button>`}function empty(msg){return `<div class="empty">${msg}</div>`}
 function itemCard(x){let c=cls(x.classId);return `<div class="item"><div class="row"><b>${esc(x.title)}</b><span class="small muted">${fmt(x.date)}</span></div><div class="small muted">${esc(c?.name||x.area||'General')}</div><span class="pill ${x.status==='Completed'?'done':''}">${esc(x.status||'Scheduled')}</span><span class="pill ${x.priority==='High'?'high':''}">${esc(x.priority||'Normal')} priority</span><div class="row" style="margin-top:8px"><span class="small muted">${esc(x.type)}</span><span><button class="btn" onclick="editItem('${x.id}')">Edit</button> <button class="btn" onclick="removeItem('${x.id}')">Delete</button></span></div></div>`}
 data.media=data.media||[];data.deletedItemIds=Array.isArray(data.deletedItemIds)?data.deletedItemIds:[];data.albums=data.albums||[...fresh.albums];data.customUniversitySections=data.customUniversitySections||[];data.customThetaSections=data.customThetaSections||[];data.hiddenUniversitySections=data.hiddenUniversitySections||[];data.hiddenThetaSections=data.hiddenThetaSections||[];data.hiddenAlbums=data.hiddenAlbums||[];function render(){setNav();let v=$('#view');if(page==='dashboard')v.innerHTML=dashboard();if(page==='calendar')v.innerHTML=calendarPage();if(page==='university')v.innerHTML=universityPage();if(page==='theta'){v.innerHTML=thetaPage();if(sub==='Photos & Promotional Materials')hydrateMediaPreviews()}if(page==='settings')v.innerHTML=settingsPage()}
-function dashboard(){let upcoming=[...data.items,...data.theta].filter(x=>x.date&&x.date>=todayISO()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4),today=[...data.items,...data.theta].filter(x=>x.date===todayISO()),now=new Date(),ws=new Date(now);ws.setDate(now.getDate()-now.getDay());let week=Array.from({length:7},(_,i)=>{let d=new Date(ws);d.setDate(ws.getDate()+i);let iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return `<div class="weekday ${iso===todayISO()?'selected':''}">${d.toLocaleDateString(undefined,{weekday:'short'})}<b>${d.getDate()}</b></div>`}).join('');return `<section class="hero"><div><div class="eyebrow">✧ MADE FOR STUDENT LIFE</div><h1>Welcome to your planner, Emily!</h1><p>Classes, deadlines, and campus life—all in one happy place.</p><button class="btn" style="margin-top:14px;color:var(--purple);border-color:#e2d7f4" onclick="go('calendar')">Open calendar →</button></div><div class="heroart">🗓️ ✨</div></section><div class="grid"><div class="card"><div class="row"><div><h3 style="margin:0">◷ &nbsp;Today's Schedule</h3><span class="small muted">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span></div>${addBtn('＋ Add event','openItemModal()')}</div><div class="weekstrip">${week}</div><div class="home-empty">${today.length?today.map(x=>`<div class="item" style="text-align:left;margin-top:7px"><b>${esc(x.title)}</b><span class="small muted">${esc(x.type)} · ${fmt(x.date)}</span></div>`).join(''):`<b>Nothing scheduled today</b><br>A little breathing room. Add something when you're ready.`}</div></div><div class="card"><div class="row"><div><h3 style="margin:0">⚑ &nbsp;Coming Up</h3><span class="small muted">A look at what's ahead</span></div><button class="btn" onclick="go('calendar')">View calendar →</button></div><div class="coming-tabs"><button class="active">▤ Deadlines</button><button onclick="go('university')">⚐ Exams</button><button onclick="go('theta')">▦ Events</button></div><div class="home-empty">${upcoming.length?upcoming.map(x=>`<div class="item" style="text-align:left;margin-top:7px"><b>${esc(x.title)}</b><span class="small muted">${fmt(x.date)} · ${esc(x.type)}</span></div>`).join(''):`<b>No upcoming deadlines</b><br>Assignments and deadlines you add will show up here.<br><button class="btn" style="margin-top:10px" onclick="openItemModal('Assignment')">＋ Add an assignment</button>`}</div></div></div><div class="eyebrow" style="margin-top:18px">QUICK ACCESS</div><h3 style="margin:3px 0 10px">Your spaces</h3><div class="quickcards"><div class="space blue" onclick="go('university')">🎓<b>University Hub　→</b><span class="small muted">Classes, assignments & more</span></div><div class="space gold" onclick="go('theta')">✧<b>Kappa Alpha Theta　→</b><span class="small muted">Events, marketing & content</span></div><div class="space green" onclick="go('calendar')">▦<b>Master Calendar　→</b><span class="small muted">Your whole schedule, together</span></div></div>`}
+
+function dashboard(){
+let now=new Date(),
+tab=window.dashboardComingTab||'deadlines',
+todayDate=todayISO();
+
+let upcoming=[...data.items,...data.theta]
+.filter(x=>x.date&&x.date>=todayDate&&x.status!=='Completed')
+.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
+
+let today=[...data.items,...data.theta].filter(x=>x.date===todayDate);
+
+let ws=new Date(now);
+ws.setDate(now.getDate()-now.getDay());
+
+let week=Array.from({length:7},(_,i)=>{
+let d=new Date(ws);
+d.setDate(ws.getDate()+i);
+let iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+return `<div class="weekday ${iso===todayDate?'selected':''}">${d.toLocaleDateString(undefined,{weekday:'short'})}<b>${d.getDate()}</b></div>`;
+}).join('');
+
+let deadlines=data.items.filter(x=>
+['Assignment','Deadline'].includes(x.type)&&x.date>=todayDate&&x.status!=='Completed'
+).sort((a,b)=>a.date.localeCompare(b.date));
+
+let exams=data.items.filter(x=>
+x.type==='Exam'&&x.date>=todayDate&&x.status!=='Completed'
+).sort((a,b)=>a.date.localeCompare(b.date));
+
+let events=data.theta.filter(x=>
+x.section==='Events'&&x.date>=todayDate&&x.status!=='Completed'
+).sort((a,b)=>a.date.localeCompare(b.date));
+
+let current=tab==='exams'?exams:tab==='events'?events:deadlines;
+let empty=tab==='exams'?'No upcoming exams':tab==='events'?'No upcoming events':'No upcoming deadlines';
+let description=tab==='exams'?'Exams you add will show up here.':tab==='events'?'Kappa Alpha Theta events you add will show up here.':'Assignments and deadlines you add will show up here.';
+let addLabel=tab==='exams'?'＋ Add an exam':tab==='events'?'＋ Add an event':'＋ Add an assignment';
+let addAction=tab==='exams'?"openItemModal('Exam')":tab==='events'?'openThetaModal()':"openItemModal('Assignment')";
+
+let list=current.length?current.map(x=>`
+<div class="item" style="text-align:left;margin-top:8px;cursor:pointer" onclick="editItem('${x.id}')">
+<div class="row" style="justify-content:space-between;gap:10px">
+<b>${esc(x.title)}</b>
+<span class="small muted">${fmt(x.date)}</span>
+</div>
+<div class="small muted">${esc(x.type||'Event')} · ${esc(x.status||'To Do')} · Tap to edit</div>
+</div>`).join(''):`<b>${empty}</b><br>${description}`;
+
+return `<section class="hero"><div><div class="eyebrow">✧ MADE FOR STUDENT LIFE</div><h1>Welcome to your planner, Emily!</h1><p>Classes, deadlines, and campus life—all in one happy place.</p><button class="btn" style="margin-top:14px;color:var(--purple);border-color:#e2d7f4" onclick="go('calendar')">Open calendar →</button></div><div class="heroart">🗓️ ✨</div></section>
+
+<div class="grid">
+<div class="card">
+<div class="row"><div><h3 style="margin:0">◷ &nbsp;Today's Schedule</h3><span class="small muted">${now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span></div>${addBtn('＋ Add event','openItemModal()')}</div>
+<div class="weekstrip">${week}</div>
+<div class="home-empty">${today.length?today.map(x=>`<div class="item" style="text-align:left;margin-top:7px"><b>${esc(x.title)}</b><span class="small muted">${esc(x.type)} · ${fmt(x.date)}</span></div>`).join(''):`<b>Nothing scheduled today</b><br>A little breathing room. Add something when you're ready.`}</div>
+</div>
+
+<div class="card">
+<div class="row"><div><h3 style="margin:0">⚑ &nbsp;Coming Up</h3><span class="small muted">A look at what's ahead</span></div><button class="btn" onclick="go('calendar')">View calendar →</button></div>
+
+<div class="coming-tabs">
+<button class="${tab==='deadlines'?'active':''}" onclick="window.dashboardComingTab='deadlines';render()">▤ Deadlines</button>
+<button class="${tab==='exams'?'active':''}" onclick="window.dashboardComingTab='exams';render()">⚐ Exams</button>
+<button class="${tab==='events'?'active':''}" onclick="window.dashboardComingTab='events';render()">▦ Events</button>
+</div>
+
+<div class="home-empty">
+${list}
+<button class="btn" style="margin-top:10px" onclick="${addAction}">${addLabel}</button>
+</div>
+</div>
+</div>
+
+<div class="eyebrow" style="margin-top:18px">QUICK ACCESS</div>
+<h3 style="margin:3px 0 10px">Your spaces</h3>
+<div class="quickcards">
+<div class="space blue" onclick="go('university')">🎓<b>University Hub　→</b><span class="small muted">Classes, assignments & more</span></div>
+<div class="space gold" onclick="go('theta')">✧<b>Kappa Alpha Theta　→</b><span class="small muted">Events, marketing & content</span></div>
+<div class="space green" onclick="go('calendar')">▦<b>Master Calendar　→</b><span class="small muted">Your whole schedule, together</span></div>
+</div>`;
+}
+
+
 function calendarPage(){let first=new Date(year,month,1),start=new Date(year,month,1-first.getDay()),days=[];for(let i=0;i<42;i++){let d=new Date(start);d.setDate(start.getDate()+i);let iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,entries=[...data.items,...data.theta].filter(x=>x.date===iso);days.push(`<div class="day ${d.getMonth()!==month?'other':''} ${iso===todayISO()?'today':''}"><div class="daynum">${d.getDate()}</div>${entries.slice(0,3).map(x=>`<button type="button" class="eventdot ${x.type==='Assignment'?'assignment':x.type==='Exam'?'exam':x.area==='Kappa Alpha Theta'?'theta':x.type==='Marketing'?'marketing':''}" title="Edit ${esc(x.title)}" aria-label="Edit ${esc(x.title)}" onclick="editItem('${x.id}')">${esc(x.title)}</button>`).join('')}</div>`)}return `<div class="eyebrow">YOUR SCHEDULE</div><h1 class="page">Master Calendar</h1><p class="intro">One place for classes, assignments, exams, and campus life.</p><div class="toolbar"><div class="calendar-head"><button class="btn" onclick="changeMonth(-1)">‹</button><b>${new Date(year,month).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn" onclick="changeMonth(1)">›</button></div>${addBtn('＋ Add event','openItemModal()')}</div><div class="card"><div class="calendar">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="dayname">${x}</div>`).join('')}${days.join('')}</div></div><p class="footerhint">Pastel colors distinguish academic work and chapter activities.</p>`}function changeMonth(n){month+=n;if(month<0){month=11;year--}if(month>11){month=0;year++}render()}
 function sectionToolbar(kind){return `<div class="section-toolbar"><button class="btn primary" onclick="addPlannerSection('${kind}')">＋ Add section</button><button class="btn primary" onclick="removePlannerSection('${kind}')">− Remove section</button><button class="btn primary" onclick="printSection()">Print</button></div>`}
 function addPlannerSection(kind){let isTheta=kind==='theta',arr=isTheta?data.customThetaSections:data.customUniversitySections,hidden=isTheta?data.hiddenThetaSections:data.hiddenUniversitySections;let name=prompt('Name your new section:');if(!name||!name.trim())return;name=name.trim();if(hidden.includes(name))hidden.splice(hidden.indexOf(name),1);else if(!arr.includes(name)&&!(isTheta?['Events','Marketing Projects','Social Media Calendar','Content Ideas','Photos & Promotional Materials','Meetings & Deadlines','Marketing Task Checklist','Theta Calendar']:['My Classes','Assignments & Homework','Exams & Projects','Study Schedule','Grades & Academic Goals','Professor Meetings']).includes(name))arr.push(name);else if(!arr.includes(name)){alert('That section already exists.');return}save();sub=isTheta?name:({ 'My Classes':'classes','Assignments & Homework':'assignments','Exams & Projects':'exams','Study Schedule':'study','Grades & Academic Goals':'grades','Professor Meetings':'professors'}[name]||'custom:'+name);render()}
