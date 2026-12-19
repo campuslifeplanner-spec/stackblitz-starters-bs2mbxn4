@@ -51,11 +51,31 @@ export async function GET(request) {
       }),
     });
 
-    const tokens = await tokenResponse.json();
+    
+const tokens = await tokenResponse.json().catch(() => ({}));
 
-    if (!tokenResponse.ok || !tokens.id_token || !tokens.refresh_token) {
-      throw new Error('Google did not return the required tokens.');
-    }
+if (!tokenResponse.ok) {
+  console.error('Google token exchange failed:', {
+    status: tokenResponse.status,
+    error: tokens.error,
+    description: tokens.error_description
+  });
+
+  throw new Error(
+    `Google token exchange failed (${tokenResponse.status}): ${tokens.error || 'unknown_error'}`
+  );
+}
+
+if (!tokens.id_token || !tokens.refresh_token) {
+  console.error('Google tokens missing:', {
+    idTokenPresent: Boolean(tokens.id_token),
+    refreshTokenPresent: Boolean(tokens.refresh_token)
+  });
+
+  throw new Error(
+    `Incomplete Google response. ID token: ${Boolean(tokens.id_token)}. Refresh token: ${Boolean(tokens.refresh_token)}.`
+  );
+}
 
     const verifyResponse = await fetch(
       `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(
