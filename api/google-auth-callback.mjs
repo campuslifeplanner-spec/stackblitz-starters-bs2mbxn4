@@ -18,6 +18,7 @@ export async function GET(request) {
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
     const error = url.searchParams.get('error');
+    const redirectUri = new URL('/api/google-auth-callback', request.url).toString();
 
     if (error) {
       return redirect('/?google_drive=error');
@@ -46,7 +47,7 @@ export async function GET(request) {
         code,
         client_id: env('GOOGLE_CLIENT_ID'),
         client_secret: env('GOOGLE_CLIENT_SECRET'),
-        redirect_uri: env('GOOGLE_REDIRECT_URI'),
+        redirect_uri: redirectUri,
         grant_type: 'authorization_code',
       }),
     });
