@@ -9,6 +9,7 @@ import {
 export async function GET(request) {
   try {
     const state = stateValue();
+    const redirectUri = new URL('/api/google-auth-callback', request.url).toString();
 
     const params = new URLSearchParams({
       client_id: env('GOOGLE_CLIENT_ID'),
