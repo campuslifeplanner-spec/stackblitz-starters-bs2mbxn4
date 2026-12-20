@@ -363,7 +363,48 @@ function mediaLightboxKeydown(e){
 function mediaDB(){return new Promise((resolve,reject)=>{let req=indexedDB.open('CampusLifeMedia',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('files'))req.result.createObjectStore('files')};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function storeMediaBlob(id,file){let db=await mediaDB();return new Promise((resolve,reject)=>{let tx=db.transaction('files','readwrite');tx.objectStore('files').put(file,id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function hydrateMediaPreviews(){for(let x of (data.media||[]).filter(m=>m.kind==='image'&&!m.url)){try{let db=await mediaDB(),blob=await new Promise((resolve,reject)=>{let tx=db.transaction('files','readonly'),r=tx.objectStore('files').get(x.id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});db.close();if(!blob&&x.driveFileId&&driveAccessToken)blob=await driveDownloadBlob(x.driveFileId);let el=document.getElementById('media-preview-'+x.id);if(blob&&el){let url=URL.createObjectURL(blob),img=document.createElement('img');img.src=url;img.alt=x.title||x.name||'Uploaded image';el.replaceChildren(img)}}catch(e){}}}
-async function openMediaFile(id){try{let db=await mediaDB(),blob=await new Promise((resolve,reject)=>{let tx=db.transaction('files','readonly'),r=tx.objectStore('files').get(id);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});db.close();let item=(data.media||[]).find(x=>x.id===id);if(!blob&&item?.driveFileId){if(!driveAccessToken){alert('Connect Google Drive in Settings to open this file on this device.');return}blob=await driveDownloadBlob(item.driveFileId)}if(!blob){alert('This file is not available here yet. Connect Google Drive if it is stored in the cloud.');return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){alert('Could not open this file: '+e.message)}}
+async function openMediaFile(id){
+  // Open a blank tab immediately during the user's tap. iOS Safari blocks
+  // pop-up tabs created only after an awaited IndexedDB or Drive request.
+  let openedWindow=null;
+  try{
+    openedWindow=window.open('about:blank','_blank');
+    let db=await mediaDB();
+    let blob=await new Promise((resolve,reject)=>{
+      let tx=db.transaction('files','readonly');
+      let request=tx.objectStore('files').get(id);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    db.close();
+    let item=(data.media||[]).find(x=>x.id===id);
+    if(!blob&&item?.driveFileId){
+      if(!driveAccessToken){
+        if(openedWindow)openedWindow.close();
+        alert('Connect Google Drive in Settings to open this file on this device.');
+        return;
+      }
+      blob=await driveDownloadBlob(item.driveFileId);
+    }
+    if(!blob){
+      if(openedWindow)openedWindow.close();
+      alert('This file is not available here yet. Connect Google Drive if it is stored in the cloud.');
+      return;
+    }
+    const url=URL.createObjectURL(blob);
+    if(openedWindow&&!openedWindow.closed){
+      openedWindow.location.href=url;
+    }else{
+      // If Safari blocks the new tab, open the file in the current tab instead.
+      window.location.href=url;
+    }
+    // Keep the Blob URL alive long enough for large videos and document viewers.
+    setTimeout(()=>URL.revokeObjectURL(url),30*60*1000);
+  }catch(e){
+    if(openedWindow&&!openedWindow.closed)openedWindow.close();
+    alert('Could not open this file: '+e.message);
+  }
+});db.close();let item=(data.media||[]).find(x=>x.id===id);if(!blob&&item?.driveFileId){if(!driveAccessToken){alert('Connect Google Drive in Settings to open this file on this device.');return}blob=await driveDownloadBlob(item.driveFileId)}if(!blob){alert('This file is not available here yet. Connect Google Drive if it is stored in the cloud.');return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){alert('Could not open this file: '+e.message)}}
 async function deleteMedia(id){if(!confirm('Delete this media item?'))return;const item=(data.media||[]).find(x=>x.id===id);if(!Array.isArray(data.deletedMediaIds))data.deletedMediaIds=[];if(!Array.isArray(data.deletedMediaFiles))data.deletedMediaFiles=[];data.deletedMediaIds=[...new Set([...data.deletedMediaIds,id])];if(item?.driveFileId&&!data.deletedMediaFiles.some(x=>x.id===id))data.deletedMediaFiles.push({id,driveFileId:item.driveFileId,trashed:false});data.media=(data.media||[]).filter(x=>x.id!==id);save();try{let db=await mediaDB();let tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=()=>db.close()}catch(e){}render()}
 function addIdea(){let v=$('#ideaInput').value.trim();if(v){data.ideas.push(v);save();render()}}
 function deleteIdea(index){
