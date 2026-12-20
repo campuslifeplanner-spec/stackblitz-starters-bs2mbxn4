@@ -404,7 +404,7 @@ async function openMediaFile(id){
     if(openedWindow&&!openedWindow.closed)openedWindow.close();
     alert('Could not open this file: '+e.message);
   }
-});db.close();let item=(data.media||[]).find(x=>x.id===id);if(!blob&&item?.driveFileId){if(!driveAccessToken){alert('Connect Google Drive in Settings to open this file on this device.');return}blob=await driveDownloadBlob(item.driveFileId)}if(!blob){alert('This file is not available here yet. Connect Google Drive if it is stored in the cloud.');return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){alert('Could not open this file: '+e.message)}}
+}
 async function deleteMedia(id){if(!confirm('Delete this media item?'))return;const item=(data.media||[]).find(x=>x.id===id);if(!Array.isArray(data.deletedMediaIds))data.deletedMediaIds=[];if(!Array.isArray(data.deletedMediaFiles))data.deletedMediaFiles=[];data.deletedMediaIds=[...new Set([...data.deletedMediaIds,id])];if(item?.driveFileId&&!data.deletedMediaFiles.some(x=>x.id===id))data.deletedMediaFiles.push({id,driveFileId:item.driveFileId,trashed:false});data.media=(data.media||[]).filter(x=>x.id!==id);save();try{let db=await mediaDB();let tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=()=>db.close()}catch(e){}render()}
 function addIdea(){let v=$('#ideaInput').value.trim();if(v){data.ideas.push(v);save();render()}}
 function deleteIdea(index){
